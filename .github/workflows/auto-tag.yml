@@ -1,0 +1,48 @@
+name: Tag release
+
+# When a merge to main carries a version that has no tag yet, this tags the merge commit
+# v<version> and starts release.yml on that tag. A tag pushed with the default GITHUB_TOKEN
+# does not start "on: push: tags" workflows, but a workflow_dispatch always runs, so the
+# release is started that way and no personal access token is needed. A tag pushed by hand
+# still starts release.yml the usual way, and then this workflow finds it and does nothing.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: auto-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^## Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' AttuneNext.toc | tr -d '\r')
+          if [ -z "$version" ]; then echo "::error::Could not read the version."; exit 1; fi
+          echo "Version on main: $version"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Tag the merge commit and start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            echo "$TAG is tagged already; nothing to release."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          echo "Tagged $GITHUB_SHA as $TAG."
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "Started release.yml on $TAG."

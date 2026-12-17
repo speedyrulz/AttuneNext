@@ -1,0 +1,1 @@
+AttuneNext for Synastria · [Repository](https://github.com/speedyrulz/AttuneNext) · [Changelog](https://github.com/speedyrulz/AttuneNext/blob/main/CHANGELOG.md) · [Report an issue](https://github.com/speedyrulz/AttuneNext/issues)

@@ -1,2 +1,6 @@
 docs/ export-ignore
 .claude/ export-ignore
+.github/ export-ignore
+wiki/ export-ignore
+# Wiki pages are copied to the GitHub wiki byte for byte by wiki-sync.yml.
+wiki/** -text

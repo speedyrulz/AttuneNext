@@ -24,10 +24,12 @@
   },
   "tag": {
     "pattern": "v{version}",
-    "create": "push"
+    "create": "ci",
+    "rules": ".github/workflows/auto-tag.yml tags each new version that lands on main (read from AttuneNext.toc) and starts release.yml on the tag, which zips the commit and publishes the release with the top CHANGELOG.md entry. Do not tag or publish by hand: bump Core.lua and AttuneNext.toc and add the CHANGELOG.md entry in the version commit, then push or merge."
   },
   "release": {
-    "mode": "gh",
+    "mode": "ci-on-tag",
+    "workflow": "release.yml",
     "title": "v{version}",
     "latest": true,
     "notesFrom": "changelog",
@@ -43,7 +45,9 @@
     "when": "user-visible",
     "url": "https://github.com/speedyrulz/AttuneNext.wiki.git",
     "branch": "master",
-    "clone": "scratchpad",
+    "clone": "none",
+    "folder": "wiki",
+    "sync": ".github/workflows/wiki-sync.yml",
     "public": true,
     "pages": [
       { "paths": ["*.lua"], "pages": ["Getting-Started.md", "Slash-Commands.md", "FAQ-and-Troubleshooting.md"] },
@@ -52,12 +56,12 @@
       { "paths": ["docs/**"], "pages": ["Developer-Notes.md"] }
     ],
     "review": ["Home.md", "_Sidebar.md"],
-    "order": "after-release",
-    "rules": "Push wiki edits right after the release, so the wiki never describes unreleased behaviour. Developer-Notes has a 'Releasing' section that documents these steps: update it if the routine changes."
+    "order": "with-change",
+    "rules": "Edit the pages in wiki/ in this repository, in the same commit or PR as the change; wiki-sync.yml copies changed pages to the GitHub wiki when they land on main (the release is built from the same push) and overwrites edits made on the wiki itself for those pages. Never clone or push the .wiki.git repository. Developer-Notes has a 'Releasing' section that documents these steps: update it if the routine changes."
   },
   "pulls": {
     "mainCheckout": true
   },
   "extraSteps": [],
-  "notes": "Ask before each step: commit, push, tag + zip + release, wiki. Finish the change, run the headless harness (docs/perf-audit/tools/harness_scenarios.py, from a scratch copy of the tools because scenario runs drop files into tools/), report, then offer the commit. The live checkout IS the installed addon (the game's AddOns folder, branch main): commits are live on the next /reload, so there is no copy-into-AddOns step. git fetch first: main has moved under a clone before. Write the new top CHANGELOG.md entry ('## vX.Y.Z') by hand in the version commit; it is not a version field (every past heading would match). The zip is git archive --format=zip --prefix=AttuneNext/ of the tag (docs/ and .claude/ are export-ignore); the local folder for release zips is in ship.local.json. The repo stores LF and checks out CRLF (autocrlf): exact-match edit scripts must normalise line endings. Keep '.claude/ export-ignore' in .gitattributes, or ship.json ends up in the players' zip. This file is public: no names or local paths here (those go in ship.local.json). Engine.lua changes are ported to AttuneNext-Simple (its local clone is in ship.local.json) by regenerating its Engine.lua; Simple has no ship rule, and installing it into AddOns is a separate step the user approves. Never stage the untracked update.bat."
+  "notes": "Ask before each step: commit, push. Tag, zip, release and wiki publishing then happen in CI. Finish the change, run the headless harness (docs/perf-audit/tools/harness_scenarios.py, from a scratch copy of the tools because scenario runs drop files into tools/), report, then offer the commit. The live checkout IS the installed addon (the game's AddOns folder, branch main): commits are live on the next /reload, so there is no copy-into-AddOns step. git fetch first: main has moved under a clone before. Write the new top CHANGELOG.md entry ('## vX.Y.Z') by hand in the version commit; it is not a version field (every past heading would match). The zip is git archive --format=zip --prefix=AttuneNext/ of the tag, built by release.yml (docs/, .claude/, .github/ and wiki/ are export-ignore). The repo stores LF and checks out CRLF (autocrlf): exact-match edit scripts must normalise line endings. Keep '.claude/ export-ignore' in .gitattributes, or ship.json ends up in the players' zip. This file is public: no names or local paths here (those go in ship.local.json). Engine.lua changes are ported to AttuneNext-Simple (its local clone is in ship.local.json) by regenerating its Engine.lua; Simple has no ship rule, and installing it into AddOns is a separate step the user approves. Never stage the untracked update.bat."
 }
